@@ -728,23 +728,28 @@
                                 const vy = cy - rcy;
 
                                 if (Math.abs(vx) > Math.abs(vy)) {
+                                    // Горизонтальный отскок: выталкиваем вбок, vy не трогаем
                                     if (vx > 0) {
                                         f.x = robotRect.right - half + 1;
-                                        f.vx = Math.abs(f.vx) + 0.4;
+                                        f.vx = Math.abs(f.vx) + 0.5;
                                     } else {
                                         f.x = robotRect.left - half - 1;
-                                        f.vx = -Math.abs(f.vx) - 0.4;
+                                        f.vx = -Math.abs(f.vx) - 0.5;
                                     }
-                                    f.vy = -Math.abs(f.vy) * 0.5 - 0.3;
+                                    // НЕ меняем f.vy — снежинка продолжает падать
                                 } else {
+                                    // Вертикальный отскок: отражаем vy, но оставляем его положительным
                                     if (vy > 0) {
+                                        // Снизу — выталкиваем вниз, снежинка продолжает падать
                                         f.y = robotRect.bottom - half + 1;
-                                        f.vy = Math.abs(f.vy) + 0.4;
+                                        f.vy = Math.abs(f.vy) + 0.3;
                                     } else {
+                                        // Сверху — выталкиваем вверх, но сразу возвращаем падение
                                         f.y = robotRect.top - half - 1;
-                                        f.vy = -Math.abs(f.vy) - 0.4;
+                                        f.vy = Math.abs(f.vy) * 0.5; // замедляем, но не разворачиваем вверх
                                     }
-                                    f.vx += (Math.random() - 0.5) * 0.4;
+                                    // Небольшое боковое отклонение, чтобы траектории не совпадали
+                                    f.vx += (Math.random() - 0.5) * 0.5;
                                 }
                             }
                         }
