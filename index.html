@@ -642,7 +642,7 @@
                 }
             })();
 
-            // ================== 5. МАТЕМАТИЧЕСКИЙ СНЕГ С ОТСКОКОМ ОТ РОБОТА ==================
+            // ================== 5. МАТЕМАТИЧЕСКИЙ СНЕГ С БАЛЛИСТИКОЙ И ОТСКОКОМ ==================
             (function setupSnow() {
                 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 if (prefersReducedMotion) return;
@@ -657,6 +657,12 @@
                 let vh = window.innerHeight;
 
                 const ROBOT_PADDING = 4;
+
+                // Гравитация (px/кадр² при 60 fps). Небольшая, чтобы снежинки
+                // не падали камнем, но баллистика была заметна.
+                const GRAVITY = 0.025;
+                // Максимальная скорость падения по Y (px/кадр) — терминальная.
+                const MAX_FALL_SPEED = 2.2;
 
                 for (let i = 0; i < count; i++) {
                     const el = document.createElement('div');
@@ -675,7 +681,8 @@
                         vx: (Math.random() - 0.5) * 0.4,
                         vy: Math.random() * 0.8 + 0.6,
                         size: size,
-                        skip: 0
+                        skip: 0,
+                        gravity: GRAVITY * (0.8 + Math.random() * 0.4) // чуть разная у каждой
                     });
                 }
 
@@ -703,7 +710,13 @@
                     updateRobotRect();
 
                     for (const f of flakes) {
-                        // Движение
+                        // ===== БАЛЛИСТИКА: ускорение по Y =====
+                        f.vy += f.gravity * dt;
+                        if (f.vy > MAX_FALL_SPEED) f.vy = MAX_FALL_SPEED;
+                        // (по X скорости постоянна — в вакууме; сопротивление воздуха не моделируем,
+                        //  чтобы траектория была именно параболой)
+
+                        // Движение (полунеявный Эйлер — устойчивее явного)
                         f.x += f.vx * dt;
                         f.y += f.vy * dt;
 
@@ -729,29 +742,39 @@
 
                                 if (onHorizontalEdge) {
                                     // ===== ГОРИЗОНТАЛЬНАЯ ПОВЕРХНОСТЬ =====
-                                    // Угол — случайный 10°–80° от вертикали, X — случайно,
-                                    // Y — отражаем текущее направление (не телепорт).
-                                    const speed = Math.hypot(f.vx, f.vy) || 1.0;
+                                    // Баллистический отскок: задаём скорость так, чтобы
+                                    // траектория была параболой. Угол отскока — случайный
+                                    // в диапазоне 10°–80° от вертикали, направление X —
+                                    // случайное, направление Y — отражение текущего.
+                                    //
+                                    // Стартовая скорость подбирается так, чтобы снежинка
+                                    // не улетала слишком далеко: чем больше угол (ближе к
+                                    // горизонтали), тем меньше вертикальная составляющая
+                                    // и тем быстрее она снова начнёт падать.
                                     const MIN_DEG = 10;
                                     const MAX_DEG = 80;
                                     const angleDeg = MIN_DEG + Math.random() * (MAX_DEG - MIN_DEG);
                                     const angleRad = angleDeg * Math.PI / 180;
 
                                     const dirX = Math.random() < 0.5 ? -1 : 1;
-                                    // Отражаем вертикальное направление: летела вниз — вверх, и наоборот.
+                                    // Отражаем вертикальное направление
                                     const dirY = (f.vy > 0) ? -1 : 1;
 
-                                    f.vx = dirX * Math.sin(angleRad) * speed;
-                                    f.vy = dirY * Math.cos(angleRad) * speed;
+                                    // Базовая скорость отскока. Задаём её так, чтобы
+                                    // снежинка поднялась на разумную высоту и не улетела
+                                    // за экран. Возьмём скорость, пропорциональную |vy|
+                                    // в момент удара, но с нижней границей.
+                                    const baseSpeed = Math.max(1.2, Math.abs(f.vy) * 1.4);
 
-                                    // Минимальный сдвиг, чтобы выйти из зоны перекрытия.
+                                    f.vx = dirX * Math.sin(angleRad) * baseSpeed;
+                                    f.vy = dirY * Math.cos(angleRad) * baseSpeed;
+
+                                    // Минимальный сдвиг из зоны перекрытия
                                     if (dirY > 0) {
-                                        // летим вниз — выталкиваем вниз на минимум
                                         const targetY = robotRect.bottom;
                                         const needed = targetY + half - cy + 1;
                                         if (needed > 0) f.y += needed;
                                     } else {
-                                        // летим вверх — выталкиваем вверх на минимум
                                         const targetY = robotRect.top;
                                         const needed = cy - (targetY - half) + 1;
                                         if (needed > 0) f.y -= needed;
@@ -802,7 +825,7 @@
                         if (f.x < -40) { f.x = -40; f.vx = Math.abs(f.vx); }
                         if (f.x > vw + 20) { f.x = vw + 20; f.vx = -Math.abs(f.vx); }
 
-                        // Перезапуск сверху
+                        // Перезапуск сверху (сброс скорости и баллистики)
                         if (f.y > vh + 40) {
                             f.y = -40;
                             f.x = Math.random() * vw;
