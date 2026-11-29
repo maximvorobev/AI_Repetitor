@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -725,35 +724,64 @@
                             const distSq = dx * dx + dy * dy;
 
                             if (distSq < half * half) {
+                                // Определяем, горизонтальная ли поверхность:
+                                // ближайшая точка лежит на верхней или нижней грани робота
+                                const onHorizontalEdge =
+                                    nearestY === robotRect.top || nearestY === robotRect.bottom;
+
                                 const rcx = (robotRect.left + robotRect.right) / 2;
                                 const rcy = (robotRect.top + robotRect.bottom) / 2;
                                 const vx = cx - rcx;
                                 const vy = cy - rcy;
 
-                                // Выталкиваем за границу на размер снежинки + запас,
-                                // чтобы она гарантированно вышла из зоны касания
                                 const PUSH_OUT = half + 2;
 
-                                if (Math.abs(vx) > Math.abs(vy)) {
-                                    // Горизонтальный отскок
-                                    if (vx > 0) {
-                                        f.x = robotRect.right - half + PUSH_OUT;
-                                        f.vx = 0.8 + Math.random() * 0.4;
-                                    } else {
-                                        f.x = robotRect.left - half - PUSH_OUT;
-                                        f.vx = -(0.8 + Math.random() * 0.4);
-                                    }
-                                    // vy не трогаем — снежинка продолжает падать
-                                } else {
-                                    // Вертикальный отскок
-                                    if (vy > 0) {
-                                        f.y = robotRect.bottom - half + PUSH_OUT;
-                                        f.vy = Math.abs(f.vy) + 0.3;
+                                if (onHorizontalEdge) {
+                                    // ===== ГОРИЗОНТАЛЬНАЯ ПОВЕРХНОСТЬ =====
+                                    // Угол отскока — случайный в диапазоне 10°–80° от вертикали.
+                                    // Направление по X — случайное (лево/право).
+                                    // Направление по Y — от поверхности (сверху вниз, снизу вверх).
+                                    const speed = Math.hypot(f.vx, f.vy) || 1.0;
+                                    const MIN_DEG = 10;
+                                    const MAX_DEG = 80;
+                                    const angleDeg = MIN_DEG + Math.random() * (MAX_DEG - MIN_DEG);
+                                    const angleRad = angleDeg * Math.PI / 180;
+
+                                    const dirX = Math.random() < 0.5 ? -1 : 1;
+                                    const dirY = (nearestY === robotRect.top) ? 1 : -1;
+
+                                    f.vx = dirX * Math.sin(angleRad) * speed;
+                                    f.vy = dirY * Math.cos(angleRad) * speed;
+
+                                    // Выталкиваем наружу, чтобы не залипнуть
+                                    if (dirY > 0) {
+                                        f.y = robotRect.bottom + half + PUSH_OUT;
                                     } else {
                                         f.y = robotRect.top - half - PUSH_OUT;
-                                        f.vy = Math.abs(f.vy) * 0.5;
                                     }
-                                    f.vx += (Math.random() - 0.5) * 0.5;
+                                    if (f.x < robotRect.left - half) f.x = robotRect.left - half;
+                                    if (f.x > robotRect.right + half) f.x = robotRect.right + half;
+                                } else {
+                                    // ===== НЕ ГОРИЗОНТАЛЬНАЯ (боковая) ПОВЕРХНОСТЬ =====
+                                    // Прежняя логика — без изменений.
+                                    if (Math.abs(vx) > Math.abs(vy)) {
+                                        if (vx > 0) {
+                                            f.x = robotRect.right - half + PUSH_OUT;
+                                            f.vx = 0.8 + Math.random() * 0.4;
+                                        } else {
+                                            f.x = robotRect.left - half - PUSH_OUT;
+                                            f.vx = -(0.8 + Math.random() * 0.4);
+                                        }
+                                    } else {
+                                        if (vy > 0) {
+                                            f.y = robotRect.bottom - half + PUSH_OUT;
+                                            f.vy = Math.abs(f.vy) + 0.3;
+                                        } else {
+                                            f.y = robotRect.top - half - PUSH_OUT;
+                                            f.vy = Math.abs(f.vy) * 0.5;
+                                        }
+                                        f.vx += (Math.random() - 0.5) * 0.5;
+                                    }
                                 }
 
                                 // 10 кадров не проверяем эту снежинку — она успеет отойти
