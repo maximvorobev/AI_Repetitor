@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -116,6 +116,7 @@
         }
         .floating-robot.flying {
             animation: none !important;
+            transition: transform 3000ms cubic-bezier(0.4, 0, 0.2, 1) !important;
         }
         .inline-robot {
             display: inline-block;
@@ -265,11 +266,6 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
-            }
             .math-snowflake { display: none; }
         }
     </style>
@@ -588,8 +584,8 @@
                 const robot = document.getElementById('robot');
                 if (!robot) return;
 
-                const DOCK_DELAY = 6000;
-                const FLIGHT_DURATION = 3000; // мс — должно совпадать с transition
+                const DOCK_DELAY = 5000;
+                const FLIGHT_DURATION = 3000; // мс — совпадает с CSS .flying
 
                 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 if (prefersReducedMotion) {
@@ -611,14 +607,14 @@
                     robot.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
                     void robot.offsetWidth;
 
-                    robot.style.transition = `transform ${FLIGHT_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+                    robot.style.transition = '';
                     robot.style.transform = 'translate(0, 0)';
 
                     setTimeout(() => {
                         robot.classList.remove('flying');
-                        robot.style.transition = '';
                         robot.style.transform = '';
-                    }, FLIGHT_DURATION + 50);
+                        robot.style.transition = '';
+                    }, FLIGHT_DURATION + 100);
                 }, DOCK_DELAY);
             })();
 
@@ -649,3 +645,4 @@
     </script>
 </body>
 </html>
+```
