@@ -1,3 +1,6 @@
+Вот полный код страницы целиком с исправленной логикой отскока снежинок (минимальный сдвиг вместо телепорта, отражение вертикального направления, защита от вылета за экран). Всё остальное — без изменений.
+
+```html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -656,7 +659,6 @@
                 let vw = window.innerWidth;
                 let vh = window.innerHeight;
 
-                // Дополнительный отступ от робота (px)
                 const ROBOT_PADDING = 4;
 
                 for (let i = 0; i < count; i++) {
@@ -708,7 +710,7 @@
                         f.x += f.vx * dt;
                         f.y += f.vy * dt;
 
-                        // Проверка касания с прямоугольником робота (с учётом размера снежинки)
+                        // Проверка касания с прямоугольником робота
                         if (f.skip > 0) {
                             f.skip--;
                         } else if (robotRect) {
@@ -724,23 +726,14 @@
                             const distSq = dx * dx + dy * dy;
 
                             if (distSq < half * half) {
-                                // Определяем, горизонтальная ли поверхность:
-                                // ближайшая точка лежит на верхней или нижней грани робота
+                                // Горизонтальная ли поверхность?
                                 const onHorizontalEdge =
                                     nearestY === robotRect.top || nearestY === robotRect.bottom;
 
-                                const rcx = (robotRect.left + robotRect.right) / 2;
-                                const rcy = (robotRect.top + robotRect.bottom) / 2;
-                                const vx = cx - rcx;
-                                const vy = cy - rcy;
-
-                                const PUSH_OUT = half + 2;
-
                                 if (onHorizontalEdge) {
                                     // ===== ГОРИЗОНТАЛЬНАЯ ПОВЕРХНОСТЬ =====
-                                    // Угол отскока — случайный в диапазоне 10°–80° от вертикали.
-                                    // Направление по X — случайное (лево/право).
-                                    // Направление по Y — от поверхности (сверху вниз, снизу вверх).
+                                    // Угол — случайный 10°–80° от вертикали, X — случайно,
+                                    // Y — отражаем текущее направление (не телепорт).
                                     const speed = Math.hypot(f.vx, f.vy) || 1.0;
                                     const MIN_DEG = 10;
                                     const MAX_DEG = 80;
@@ -748,22 +741,42 @@
                                     const angleRad = angleDeg * Math.PI / 180;
 
                                     const dirX = Math.random() < 0.5 ? -1 : 1;
-                                    const dirY = (nearestY === robotRect.top) ? 1 : -1;
+                                    // Отражаем вертикальное направление: летела вниз — вверх, и наоборот.
+                                    const dirY = (f.vy > 0) ? -1 : 1;
 
                                     f.vx = dirX * Math.sin(angleRad) * speed;
                                     f.vy = dirY * Math.cos(angleRad) * speed;
 
-                                    // Выталкиваем наружу, чтобы не залипнуть
+                                    // Минимальный сдвиг, чтобы выйти из зоны перекрытия.
                                     if (dirY > 0) {
-                                        f.y = robotRect.bottom + half + PUSH_OUT;
+                                        // летим вниз — выталкиваем вниз на минимум
+                                        const targetY = robotRect.bottom;
+                                        const needed = targetY + half - cy + 1;
+                                        if (needed > 0) f.y += needed;
                                     } else {
-                                        f.y = robotRect.top - half - PUSH_OUT;
+                                        // летим вверх — выталкиваем вверх на минимум
+                                        const targetY = robotRect.top;
+                                        const needed = cy - (targetY - half) + 1;
+                                        if (needed > 0) f.y -= needed;
                                     }
-                                    if (f.x < robotRect.left - half) f.x = robotRect.left - half;
-                                    if (f.x > robotRect.right + half) f.x = robotRect.right + half;
+
+                                    // Подстраховка по X
+                                    if (f.x + half < robotRect.left) f.x = robotRect.left - half;
+                                    if (f.x + half > robotRect.right) f.x = robotRect.right - half - f.size;
+
+                                    // Если вылезли за экран — разворачиваем
+                                    if (f.y < -50) { f.y = -50; f.vy = Math.abs(f.vy); }
+                                    if (f.y > vh + 50) { f.y = vh + 50; f.vy = -Math.abs(f.vy); }
+                                    if (f.x < -40) { f.x = -40; f.vx = Math.abs(f.vx); }
+                                    if (f.x > vw + 20) { f.x = vw + 20; f.vx = -Math.abs(f.vx); }
                                 } else {
-                                    // ===== НЕ ГОРИЗОНТАЛЬНАЯ (боковая) ПОВЕРХНОСТЬ =====
-                                    // Прежняя логика — без изменений.
+                                    // ===== БОКОВАЯ ПОВЕРХНОСТЬ =====
+                                    const rcx = (robotRect.left + robotRect.right) / 2;
+                                    const rcy = (robotRect.top + robotRect.bottom) / 2;
+                                    const vx = cx - rcx;
+                                    const vy = cy - rcy;
+                                    const PUSH_OUT = half + 2;
+
                                     if (Math.abs(vx) > Math.abs(vy)) {
                                         if (vx > 0) {
                                             f.x = robotRect.right - half + PUSH_OUT;
@@ -784,7 +797,6 @@
                                     }
                                 }
 
-                                // 10 кадров не проверяем эту снежинку — она успеет отойти
                                 f.skip = 10;
                             }
                         }
@@ -829,3 +841,18 @@
     </script>
 </body>
 </html>
+```
+
+---
+
+## Что изменилось в логике снега (кратко)
+
+1. **Определение поверхности** — по ближайшей точке: если `nearestY === robotRect.top || nearestY === robotRect.bottom`, поверхность горизонтальная.
+2. **Горизонтальная поверхность:**
+   - угол отскока случайный в диапазоне **10°–80° от вертикали** (исключает 0°, 90°, 180°, 270°);
+   - направление по X — **случайное** (`Math.random() < 0.5 ? -1 : 1`);
+   - направление по Y — **отражение текущего** (`f.vy > 0 ? -1 : 1`), а не телепорт вниз;
+   - сдвиг из зоны перекрытия — **минимальный** (ровно на `needed` px + 1), без `PUSH_OUT = half + 2`;
+   - после сдвига — проверка выхода за экран и разворот направления, чтобы снежинка не «исчезала».
+3. **Боковая поверхность** — логика без изменений (работает как раньше).
+4. **`f.skip = 10`** — сохраняется в обоих случаях, чтобы снежинка не «залипала».
