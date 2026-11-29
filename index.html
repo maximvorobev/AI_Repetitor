@@ -560,65 +560,93 @@
                 videoObserver.observe(videoSection);
             })();
 
-            // ================== 4. ПЕРЕЕЗД РОБОТА К ФОТО → В УГОЛ ==================
-            (function setupRobotDocking() {
-                const robot = document.getElementById('robot');
-                const photo = document.querySelector('.profile-pic');
-                if (!robot || !photo) return;
+           // ================== 4. ПЕРЕЕЗД РОБОТА К ФОТО → В УГОЛ ==================
+(function setupRobotDocking() {
+    const robot = document.getElementById('robot');
+    const photo = document.querySelector('.profile-pic');
+    if (!robot || !photo) return;
 
-                const DOCK_DELAY = 5000;
-                const FLIGHT_DURATION = 3000;
+    const DOCK_DELAY = 5000;
+    const FLIGHT_DURATION = 3000;
 
-                const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-                function computeOffset() {
-                    const r = robot.getBoundingClientRect();
-                    const p = photo.getBoundingClientRect();
-                    return {
-                        x: (p.right + 10) - r.left,
-                        y: p.top - r.top
-                    };
-                }
+    let flying = false;
 
-                let offset = computeOffset();
-                robot.style.transform = `translate(${offset.x}px, ${offset.y}px)`;
+    function computeOffset() {
+        const r = robot.getBoundingClientRect();
+        const p = photo.getBoundingClientRect();
+        return {
+            x: (p.right + 10) - r.left,
+            y: p.top - r.top
+        };
+    }
 
-                let flying = false;
-                function onResize() {
-                    if (flying) return;
-                    offset = computeOffset();
-                    robot.style.transform = `translate(${offset.x}px, ${offset.y}px)`;
-                }
-                window.addEventListener('resize', onResize);
+    function placeNearPhoto() {
+        if (flying) return;
+        // Если фото ещё не отрисовано (нулевые размеры) — пропускаем
+        const p = photo.getBoundingClientRect();
+        if (p.width === 0 || p.height === 0) return;
 
-                if (prefersReducedMotion) {
+        const offset = computeOffset();
+        robot.style.transition = 'none';
+        robot.style.transform = `translate(${offset.x}px, ${offset.y}px)`;
+    }
+
+    // Ждём полной загрузки (включая картинку), затем ставим робота у фото
+    function start() {
+        placeNearPhoto();
+
+        // Пересчёт при скролле и ресайзе, пока не начался перелёт
+        window.addEventListener('scroll', placeNearPhoto, { passive: true });
+        window.addEventListener('resize', placeNearPhoto);
+
+        if (prefersReducedMotion) {
+            setTimeout(() => {
+                flying = true;
+                window.removeEventListener('scroll', placeNearPhoto);
+                window.removeEventListener('resize', placeNearPhoto);
+                robot.style.transition = 'none';
+                robot.style.transform = '';
+            }, DOCK_DELAY);
+            return;
+        }
+
+        setTimeout(() => {
+            flying = true;
+            window.removeEventListener('scroll', placeNearPhoto);
+            window.removeEventListener('resize', placeNearPhoto);
+
+            // Фиксируем текущее положение у фото как стартовое
+            const currentOffset = computeOffset();
+            robot.style.transition = 'none';
+            robot.style.transform = `translate(${currentOffset.x}px, ${currentOffset.y}px)`;
+
+            // Отключаем float, чтобы он не перебивал transform
+            robot.classList.add('flying');
+
+            // Следующий кадр — включаем transition и летим к нулю
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    robot.style.transition = `transform ${FLIGHT_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+                    robot.style.transform = 'translate(0, 0)';
+
                     setTimeout(() => {
-                        flying = true;
-                        window.removeEventListener('resize', onResize);
+                        robot.classList.remove('flying');
+                        robot.style.transition = '';
                         robot.style.transform = '';
-                    }, DOCK_DELAY);
-                    return;
-                }
+                    }, FLIGHT_DURATION + 100);
+                });
+            });
+        }, DOCK_DELAY);
+    }
 
-                setTimeout(() => {
-                    flying = true;
-                    window.removeEventListener('resize', onResize);
-
-                    robot.classList.add('flying');
-
-                    requestAnimationFrame(() => {
-                        robot.style.transition = `transform ${FLIGHT_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1)`;
-                        robot.style.transform = 'translate(0, 0)';
-
-                        setTimeout(() => {
-                            robot.classList.remove('flying');
-                            robot.style.transition = '';
-                            robot.style.transform = '';
-                        }, FLIGHT_DURATION + 100);
-                    });
-                }, DOCK_DELAY);
-            })();
-
+    if (document.readyState === 'complete') {
+        start();
+    } else {
+        window.addEventListener('load', start, { once: true });
+    }
+})();
             // ================== 5. МАТЕМАТИЧЕСКИЙ СНЕГ ==================
             (function setupSnow() {
                 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
