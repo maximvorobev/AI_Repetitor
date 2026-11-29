@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -97,14 +98,21 @@
 
         /* --- РОБОТЫ --- */
         .floating-robot {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
+            position: absolute;
+            top: 20px;
+            left: calc(50% + 85px);
             width: 150px;
             height: 150px;
             z-index: 10;
             pointer-events: none;
             animation: float 4s ease-in-out infinite;
+        }
+        .floating-robot.docked {
+            position: fixed;
+            top: auto;
+            left: auto;
+            bottom: 20px;
+            right: 20px;
         }
         .inline-robot {
             display: inline-block;
@@ -135,7 +143,7 @@
         }
 
         /* --- КОНТЕНТ --- */
-        .header-profile { text-align: center; margin-bottom: 20px; }
+        .header-profile { text-align: center; margin-bottom: 20px; position: relative; }
         .profile-pic {
             width: 150px; height: 150px; border-radius: 50%; object-fit: cover;
             border: 4px solid #3182ce; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 15px;
@@ -236,7 +244,16 @@
             .card { padding: 20px; }
             .btn { display: block; margin: 10px 0; }
             .greeting-box p { font-size: 1.1rem; }
-            .floating-robot { width: 100px; height: 100px; opacity: 0.8; bottom: 10px; right: 10px; }
+            .floating-robot {
+                width: 100px; height: 100px;
+                opacity: 0.9;
+                top: 10px;
+                left: calc(50% + 60px);
+            }
+            .floating-robot.docked {
+                bottom: 10px; right: 10px;
+                opacity: 0.8;
+            }
             .share-btn { width: 34px; height: 34px; }
             .share-btn svg { width: 16px; height: 16px; }
             .share-bar { padding: 10px 12px; gap: 8px 10px; }
@@ -255,26 +272,6 @@
     </style>
 </head>
 <body>
-
-    <svg class="floating-robot" id="robot" viewBox="-5 -5 110 110" xmlns="http://www.w3.org/2000/svg"
-         aria-hidden="true" focusable="false">
-        <ellipse cx="50" cy="90" rx="30" ry="5" fill="rgba(0,0,0,0.1)"/>
-        <rect x="25" y="40" width="50" height="40" rx="10" fill="#e2e8f0" stroke="#3182ce" stroke-width="3"/>
-        <rect x="30" y="50" width="40" height="20" rx="3" fill="#2d3748" />
-        <text id="visit-counter" x="50" y="61" class="chest-counter">...</text>
-        <line x1="50" y1="40" x2="50" y2="20" stroke="#3182ce" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="50" cy="20" r="5" fill="#f6e05e" />
-        <rect x="15" y="10" width="70" height="30" rx="15" fill="#fff" stroke="#3182ce" stroke-width="3"/>
-        <g class="robot-eyes">
-            <circle cx="35" cy="25" r="6" fill="#2d3748" class="eye-glow" />
-            <circle cx="65" cy="25" r="6" fill="#2d3748" class="eye-glow" />
-        </g>
-        <path d="M 40 33 Q 50 38 60 33" fill="none" stroke="#3182ce" stroke-width="3" stroke-linecap="round"/>
-        <rect x="80" y="50" width="10" height="25" rx="5" fill="#e2e8f0" stroke="#3182ce" stroke-width="3"/>
-        <g class="arm-left">
-            <rect x="10" y="50" width="10" height="25" rx="5" fill="#e2e8f0" stroke="#3182ce" stroke-width="3"/>
-        </g>
-    </svg>
 
     <main class="container">
 
@@ -312,6 +309,28 @@
         <header class="header-profile">
             <img src="https://avatars.githubusercontent.com/u/150480328?s=400&u=ac4c7d5ef965a455d35d502df21e8ead640eda11&v=4"
                  alt="Максим Евгеньевич" class="profile-pic" decoding="async" width="150" height="150">
+
+            <!-- Робот перенесён сюда: изначально рядом с фото, через 5 сек улетает в угол -->
+            <svg class="floating-robot" id="robot" viewBox="-5 -5 110 110" xmlns="http://www.w3.org/2000/svg"
+                 aria-hidden="true" focusable="false">
+                <ellipse cx="50" cy="90" rx="30" ry="5" fill="rgba(0,0,0,0.1)"/>
+                <rect x="25" y="40" width="50" height="40" rx="10" fill="#e2e8f0" stroke="#3182ce" stroke-width="3"/>
+                <rect x="30" y="50" width="40" height="20" rx="3" fill="#2d3748" />
+                <text id="visit-counter" x="50" y="61" class="chest-counter">...</text>
+                <line x1="50" y1="40" x2="50" y2="20" stroke="#3182ce" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="50" cy="20" r="5" fill="#f6e05e" />
+                <rect x="15" y="10" width="70" height="30" rx="15" fill="#fff" stroke="#3182ce" stroke-width="3"/>
+                <g class="robot-eyes">
+                    <circle cx="35" cy="25" r="6" fill="#2d3748" class="eye-glow" />
+                    <circle cx="65" cy="25" r="6" fill="#2d3748" class="eye-glow" />
+                </g>
+                <path d="M 40 33 Q 50 38 60 33" fill="none" stroke="#3182ce" stroke-width="3" stroke-linecap="round"/>
+                <rect x="80" y="50" width="10" height="25" rx="5" fill="#e2e8f0" stroke="#3182ce" stroke-width="3"/>
+                <g class="arm-left">
+                    <rect x="10" y="50" width="10" height="25" rx="5" fill="#e2e8f0" stroke="#3182ce" stroke-width="3"/>
+                </g>
+            </svg>
+
             <h1>Репетитор + ИИ-тренер</h1>
             <p class="subtitle">🚀 Гарантированный результат по математике, химии, физике и информатике</p>
         </header>
@@ -561,7 +580,45 @@
                 videoObserver.observe(videoSection);
             })();
 
-            // ================== 4. МАТЕМАТИЧЕСКИЙ СНЕГ ==================
+            // ================== 4. ПЕРЕЕЗД РОБОТА К ФОТО → В УГОЛ ==================
+            (function setupRobotDocking() {
+                const robot = document.getElementById('robot');
+                if (!robot) return;
+
+                const DOCK_DELAY = 5000;
+
+                const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (prefersReducedMotion) {
+                    setTimeout(() => robot.classList.add('docked'), DOCK_DELAY);
+                    return;
+                }
+
+                setTimeout(() => {
+                    const first = robot.getBoundingClientRect();
+                    robot.classList.add('docked');
+                    const last = robot.getBoundingClientRect();
+                    const deltaX = first.left - last.left;
+                    const deltaY = first.top - last.top;
+
+                    robot.style.animation = 'none';
+                    robot.style.transition = 'none';
+                    robot.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+                    void robot.offsetWidth;
+
+                    robot.style.transition = 'transform 0.9s cubic-bezier(0.4, 0, 0.2, 1)';
+                    robot.style.transform = 'translate(0, 0)';
+
+                    robot.addEventListener('transitionend', function onEnd(e) {
+                        if (e.propertyName !== 'transform') return;
+                        robot.style.transition = '';
+                        robot.style.transform = '';
+                        robot.style.animation = '';
+                        robot.removeEventListener('transitionend', onEnd);
+                    });
+                }, DOCK_DELAY);
+            })();
+
+            // ================== 5. МАТЕМАТИЧЕСКИЙ СНЕГ ==================
             (function setupSnow() {
                 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 if (prefersReducedMotion) return;
