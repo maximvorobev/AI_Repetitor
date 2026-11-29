@@ -23,19 +23,16 @@
         /* --- МАТЕМАТИЧЕСКИЙ СНЕГ --- */
         .math-snowflake {
             position: fixed;
-            top: -50px;
+            top: 0;
+            left: 0;
             color: #3182ce;
             opacity: 0.15;
             pointer-events: none;
             z-index: 0;
             font-family: 'Times New Roman', serif;
             font-weight: bold;
-            animation: fall linear infinite;
             user-select: none;
-        }
-        @keyframes fall {
-            0% { transform: translateY(-50px) rotate(0deg); }
-            100% { transform: translateY(105vh) rotate(360deg); }
+            will-change: transform;
         }
 
         .container {
@@ -591,7 +588,6 @@
                     if (p.width === 0 || p.height === 0) return;
 
                     // Временно убираем transform, чтобы измерить базовую позицию в углу
-                    const prev = robot.style.transform;
                     robot.style.transform = 'none';
                     const offset = computeOffset();
                     robot.style.transform = `translate(${offset.x}px, ${offset.y}px)`;
@@ -622,7 +618,6 @@
                         window.removeEventListener('resize', placeNearPhoto);
 
                         // Стартовое положение — текущий transform (у фото)
-                        // Пересчитываем на всякий случай
                         placeNearPhoto();
 
                         requestAnimationFrame(() => {
@@ -647,27 +642,116 @@
                 }
             })();
 
-            // ================== 5. МАТЕМАТИЧЕСКИЙ СНЕГ ==================
+            // ================== 5. МАТЕМАТИЧЕСКИЙ СНЕГ С ОТСКОКОМ ОТ РОБОТА ==================
             (function setupSnow() {
                 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 if (prefersReducedMotion) return;
 
+                const robot = document.getElementById('robot');
                 const mathSymbols = ['π', '∑', '√', '∞', '∫', 'f(x)', 'Δ', 'α', 'β', 'θ', 'λ', '≈', '≠', '±', '×', '÷', '∂', 'Ω'];
                 const isMobile = window.matchMedia('(max-width: 768px)').matches;
-                const snowflakesCount = isMobile ? 18 : 35;
+                const count = isMobile ? 18 : 35;
 
-                for (let i = 0; i < snowflakesCount; i++) {
-                    const flake = document.createElement('div');
-                    flake.className = 'math-snowflake';
-                    flake.innerText = mathSymbols[Math.floor(Math.random() * mathSymbols.length)];
-                    flake.setAttribute('aria-hidden', 'true');
-                    flake.style.left = Math.random() * 100 + 'vw';
-                    flake.style.fontSize = (Math.random() * 25 + 15) + 'px';
-                    const duration = Math.random() * 15 + 10;
-                    flake.style.animationDuration = duration + 's';
-                    flake.style.animationDelay = (Math.random() * -duration) + 's';
-                    document.body.appendChild(flake);
+                const flakes = [];
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+
+                // Зона отталкивания вокруг робота (px)
+                const REPEL_RADIUS = 110;
+                const REPEL_FORCE = 0.6;
+                const REPEL_DECAY = 0.92; // затухание импульса
+
+                for (let i = 0; i < count; i++) {
+                    const el = document.createElement('div');
+                    el.className = 'math-snowflake';
+                    el.textContent = mathSymbols[Math.floor(Math.random() * mathSymbols.length)];
+                    el.setAttribute('aria-hidden', 'true');
+                    document.body.appendChild(el);
+
+                    const size = Math.random() * 25 + 15;
+                    el.style.fontSize = size + 'px';
+
+                    flakes.push({
+                        el,
+                        x: Math.random() * vw,
+                        y: Math.random() * -vh,
+                        vx: (Math.random() - 0.5) * 0.4,
+                        vy: Math.random() * 0.8 + 0.6,
+                        pushX: 0,
+                        pushY: 0
+                    });
                 }
+
+                let robotRect = null;
+
+                function updateRobotRect() {
+                    if (!robot) { robotRect = null; return; }
+                    const r = robot.getBoundingClientRect();
+                    if (r.width === 0 || r.height === 0) { robotRect = null; return; }
+                    robotRect = {
+                        cx: r.left + r.width / 2,
+                        cy: r.top + r.height / 2
+                    };
+                }
+
+                let rafId;
+                let lastTime = performance.now();
+
+                function frame(now) {
+                    const dt = Math.min((now - lastTime) / 16.67, 2);
+                    lastTime = now;
+
+                    updateRobotRect();
+
+                    for (const f of flakes) {
+                        f.x += f.pushX * dt;
+                        f.y += f.pushY * dt;
+                        f.pushX *= REPEL_DECAY;
+                        f.pushY *= REPEL_DECAY;
+
+                        f.x += f.vx * dt;
+                        f.y += f.vy * dt;
+
+                        if (robotRect) {
+                            const dx = f.x - robotRect.cx;
+                            const dy = f.y - robotRect.cy;
+                            const dist = Math.hypot(dx, dy);
+                            if (dist < REPEL_RADIUS && dist > 0.001) {
+                                const strength = (REPEL_RADIUS - dist) / REPEL_RADIUS;
+                                const nx = dx / dist;
+                                const ny = dy / dist;
+                                f.pushX += nx * REPEL_FORCE * strength;
+                                f.pushY += ny * REPEL_FORCE * strength;
+                                if (ny > -0.3) f.pushY -= 0.3 * strength;
+                            }
+                        }
+
+                        if (f.x < -20) { f.x = -20; f.pushX = Math.abs(f.pushX); }
+                        if (f.x > vw + 20) { f.x = vw + 20; f.pushX = -Math.abs(f.pushX); }
+
+                        if (f.y > vh + 30) {
+                            f.y = -30;
+                            f.x = Math.random() * vw;
+                            f.pushX = 0;
+                            f.pushY = 0;
+                        }
+
+                        f.el.style.transform = `translate3d(${f.x}px, ${f.y}px, 0)`;
+                    }
+
+                    rafId = requestAnimationFrame(frame);
+                }
+
+                rafId = requestAnimationFrame(frame);
+
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden) {
+                        cancelAnimationFrame(rafId);
+                    } else {
+                        lastTime = performance.now();
+                        rafId = requestAnimationFrame(frame);
+                    }
+                });
             })();
 
         });
