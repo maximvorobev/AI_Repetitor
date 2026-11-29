@@ -588,8 +588,8 @@
                 const robot = document.getElementById('robot');
                 if (!robot) return;
 
-                const DOCK_DELAY = 5000;
-                const FLIGHT_DURATION = 900; // мс — должно совпадать с transition
+                const DOCK_DELAY = 6000;
+                const FLIGHT_DURATION = 3000; // мс — должно совпадать с transition
 
                 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 if (prefersReducedMotion) {
