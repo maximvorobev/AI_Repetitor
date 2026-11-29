@@ -114,6 +114,9 @@
             bottom: 20px;
             right: 20px;
         }
+        .floating-robot.flying {
+            animation: none !important;
+        }
         .inline-robot {
             display: inline-block;
             width: 40px;
@@ -310,7 +313,7 @@
             <img src="https://avatars.githubusercontent.com/u/150480328?s=400&u=ac4c7d5ef965a455d35d502df21e8ead640eda11&v=4"
                  alt="Максим Евгеньевич" class="profile-pic" decoding="async" width="150" height="150">
 
-            <!-- Робот перенесён сюда: изначально рядом с фото, через 5 сек улетает в угол -->
+            <!-- Робот: изначально рядом с фото, через 5 сек плавно улетает в угол -->
             <svg class="floating-robot" id="robot" viewBox="-5 -5 110 110" xmlns="http://www.w3.org/2000/svg"
                  aria-hidden="true" focusable="false">
                 <ellipse cx="50" cy="90" rx="30" ry="5" fill="rgba(0,0,0,0.1)"/>
@@ -586,6 +589,7 @@
                 if (!robot) return;
 
                 const DOCK_DELAY = 5000;
+                const FLIGHT_DURATION = 900; // мс — должно совпадать с transition
 
                 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 if (prefersReducedMotion) {
@@ -595,26 +599,26 @@
 
                 setTimeout(() => {
                     const first = robot.getBoundingClientRect();
+
+                    robot.classList.add('flying');
                     robot.classList.add('docked');
+
                     const last = robot.getBoundingClientRect();
                     const deltaX = first.left - last.left;
                     const deltaY = first.top - last.top;
 
-                    robot.style.animation = 'none';
                     robot.style.transition = 'none';
                     robot.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
                     void robot.offsetWidth;
 
-                    robot.style.transition = 'transform 0.9s cubic-bezier(0.4, 0, 0.2, 1)';
+                    robot.style.transition = `transform ${FLIGHT_DURATION}ms cubic-bezier(0.4, 0, 0.2, 1)`;
                     robot.style.transform = 'translate(0, 0)';
 
-                    robot.addEventListener('transitionend', function onEnd(e) {
-                        if (e.propertyName !== 'transform') return;
+                    setTimeout(() => {
+                        robot.classList.remove('flying');
                         robot.style.transition = '';
                         robot.style.transform = '';
-                        robot.style.animation = '';
-                        robot.removeEventListener('transitionend', onEnd);
-                    });
+                    }, FLIGHT_DURATION + 50);
                 }, DOCK_DELAY);
             })();
 
