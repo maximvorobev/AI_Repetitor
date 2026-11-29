@@ -727,28 +727,28 @@
                                 const vx = cx - rcx;
                                 const vy = cy - rcy;
 
+                                // Выталкиваем чуть дальше границы, чтобы не «прилипала» в следующем кадре
+                                const PUSH_OUT = 3;
+
                                 if (Math.abs(vx) > Math.abs(vy)) {
-                                    // Горизонтальный отскок: выталкиваем вбок, vy не трогаем
+                                    // Горизонтальный отскок
                                     if (vx > 0) {
-                                        f.x = robotRect.right - half + 1;
-                                        f.vx = Math.abs(f.vx) + 0.5;
+                                        f.x = robotRect.right - half + PUSH_OUT;
+                                        f.vx = 0.8 + Math.random() * 0.4;
                                     } else {
-                                        f.x = robotRect.left - half - 1;
-                                        f.vx = -Math.abs(f.vx) - 0.5;
+                                        f.x = robotRect.left - half - PUSH_OUT;
+                                        f.vx = -(0.8 + Math.random() * 0.4);
                                     }
-                                    // НЕ меняем f.vy — снежинка продолжает падать
+                                    // vy не трогаем — снежинка продолжает падать
                                 } else {
-                                    // Вертикальный отскок: отражаем vy, но оставляем его положительным
+                                    // Вертикальный отскок
                                     if (vy > 0) {
-                                        // Снизу — выталкиваем вниз, снежинка продолжает падать
-                                        f.y = robotRect.bottom - half + 1;
+                                        f.y = robotRect.bottom - half + PUSH_OUT;
                                         f.vy = Math.abs(f.vy) + 0.3;
                                     } else {
-                                        // Сверху — выталкиваем вверх, но сразу возвращаем падение
-                                        f.y = robotRect.top - half - 1;
-                                        f.vy = Math.abs(f.vy) * 0.5; // замедляем, но не разворачиваем вверх
+                                        f.y = robotRect.top - half - PUSH_OUT;
+                                        f.vy = Math.abs(f.vy) * 0.5;
                                     }
-                                    // Небольшое боковое отклонение, чтобы траектории не совпадали
                                     f.vx += (Math.random() - 0.5) * 0.5;
                                 }
                             }
