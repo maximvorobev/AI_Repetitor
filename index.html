@@ -653,13 +653,11 @@
                 const count = isMobile ? 18 : 35;
 
                 const flakes = [];
-                const vw = window.innerWidth;
-                const vh = window.innerHeight;
+                let vw = window.innerWidth;
+                let vh = window.innerHeight;
 
-                // Зона отталкивания вокруг робота (px)
-                const REPEL_RADIUS = 110;
-                const REPEL_FORCE = 0.6;
-                const REPEL_DECAY = 0.92; // затухание импульса
+                // Дополнительный отступ от робота (px)
+                const ROBOT_PADDING = 4;
 
                 for (let i = 0; i < count; i++) {
                     const el = document.createElement('div');
@@ -677,8 +675,7 @@
                         y: Math.random() * -vh,
                         vx: (Math.random() - 0.5) * 0.4,
                         vy: Math.random() * 0.8 + 0.6,
-                        pushX: 0,
-                        pushY: 0
+                        size: size
                     });
                 }
 
@@ -689,8 +686,10 @@
                     const r = robot.getBoundingClientRect();
                     if (r.width === 0 || r.height === 0) { robotRect = null; return; }
                     robotRect = {
-                        cx: r.left + r.width / 2,
-                        cy: r.top + r.height / 2
+                        left: r.left - ROBOT_PADDING,
+                        top: r.top - ROBOT_PADDING,
+                        right: r.right + ROBOT_PADDING,
+                        bottom: r.bottom + ROBOT_PADDING
                     };
                 }
 
@@ -704,36 +703,62 @@
                     updateRobotRect();
 
                     for (const f of flakes) {
-                        f.x += f.pushX * dt;
-                        f.y += f.pushY * dt;
-                        f.pushX *= REPEL_DECAY;
-                        f.pushY *= REPEL_DECAY;
-
+                        // Движение
                         f.x += f.vx * dt;
                         f.y += f.vy * dt;
 
+                        // Проверка касания с прямоугольником робота (с учётом размера снежинки)
                         if (robotRect) {
-                            const dx = f.x - robotRect.cx;
-                            const dy = f.y - robotRect.cy;
-                            const dist = Math.hypot(dx, dy);
-                            if (dist < REPEL_RADIUS && dist > 0.001) {
-                                const strength = (REPEL_RADIUS - dist) / REPEL_RADIUS;
-                                const nx = dx / dist;
-                                const ny = dy / dist;
-                                f.pushX += nx * REPEL_FORCE * strength;
-                                f.pushY += ny * REPEL_FORCE * strength;
-                                if (ny > -0.3) f.pushY -= 0.3 * strength;
+                            const half = f.size / 2;
+                            const cx = f.x + half;
+                            const cy = f.y + half;
+
+                            const nearestX = Math.max(robotRect.left, Math.min(cx, robotRect.right));
+                            const nearestY = Math.max(robotRect.top, Math.min(cy, robotRect.bottom));
+
+                            const dx = cx - nearestX;
+                            const dy = cy - nearestY;
+                            const distSq = dx * dx + dy * dy;
+
+                            // Если центр снежинки внутри прямоугольника или касается его
+                            if (distSq < half * half) {
+                                const rcx = (robotRect.left + robotRect.right) / 2;
+                                const rcy = (robotRect.top + robotRect.bottom) / 2;
+                                const vx = cx - rcx;
+                                const vy = cy - rcy;
+
+                                if (Math.abs(vx) > Math.abs(vy)) {
+                                    if (vx > 0) {
+                                        f.x = robotRect.right - half + 1;
+                                        f.vx = Math.abs(f.vx) + 0.4;
+                                    } else {
+                                        f.x = robotRect.left - half - 1;
+                                        f.vx = -Math.abs(f.vx) - 0.4;
+                                    }
+                                    f.vy = -Math.abs(f.vy) * 0.5 - 0.3;
+                                } else {
+                                    if (vy > 0) {
+                                        f.y = robotRect.bottom - half + 1;
+                                        f.vy = Math.abs(f.vy) + 0.4;
+                                    } else {
+                                        f.y = robotRect.top - half - 1;
+                                        f.vy = -Math.abs(f.vy) - 0.4;
+                                    }
+                                    f.vx += (Math.random() - 0.5) * 0.4;
+                                }
                             }
                         }
 
-                        if (f.x < -20) { f.x = -20; f.pushX = Math.abs(f.pushX); }
-                        if (f.x > vw + 20) { f.x = vw + 20; f.pushX = -Math.abs(f.pushX); }
+                        // Границы экрана по X
+                        if (f.x < -40) { f.x = -40; f.vx = Math.abs(f.vx); }
+                        if (f.x > vw + 20) { f.x = vw + 20; f.vx = -Math.abs(f.vx); }
 
-                        if (f.y > vh + 30) {
-                            f.y = -30;
+                        // Перезапуск сверху
+                        if (f.y > vh + 40) {
+                            f.y = -40;
                             f.x = Math.random() * vw;
-                            f.pushX = 0;
-                            f.pushY = 0;
+                            f.vx = (Math.random() - 0.5) * 0.4;
+                            f.vy = Math.random() * 0.8 + 0.6;
                         }
 
                         f.el.style.transform = `translate3d(${f.x}px, ${f.y}px, 0)`;
@@ -743,6 +768,11 @@
                 }
 
                 rafId = requestAnimationFrame(frame);
+
+                window.addEventListener('resize', () => {
+                    vw = window.innerWidth;
+                    vh = window.innerHeight;
+                });
 
                 document.addEventListener('visibilitychange', () => {
                     if (document.hidden) {
